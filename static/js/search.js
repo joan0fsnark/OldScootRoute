@@ -1,117 +1,66 @@
-import { $, apiKey } from './helpers.js';
-import { geocoder, updateRoute } from './index.js';
+import { apiKey, updateRoute } from "./index.js";
+
+/**
+ * This code is heavily modeled on the tutorial from 
+ * https://developer.here.com/tutorials/javascript-api/#enable-geocoding-and-autocomplete
+ */
 
 class Search {
+  constructor(startLocation, rootElementId, active) {
+    this.active = active; // The current active focus of this end of search
+    this.matches = [];
+    this.container = document.getElementById(rootElementId);
+    this.input = this.container.getElementsByClassName("city-field")[0];
+    this.suggestions = this.container.getElementsByClassName("city-field-suggestion")[0];
+    this.input.innerText = startLocation;
+    this.input.oninput = (evt) => this.updateField(evt);
+    this.input.onkeydown = (evt) => this.onkeyinput(evt);
+    this.label = this.container.getElementsByTagName("h2")[0];
+  }
 
-    constructor(startLocation, rootElementId, endPoint) {
+  //Handles events triggered by changes in the input field
+  async updateField(evt) {
+    if (evt.data !== null) {
+      evt.preventDefault();
+    
+      const value = evt.target.innerText;
 
-        this.endPoint = endPoint;
-        this.active = 0;
-        this.matches = [];
-        this.container = document.getElementById(rootElementId);
-        this.input = this.container.getElementsByClassName('city-field')[0];
-        this.suggestions = this.container.getElementsByClassName('city-field-suggestion')[0];
-        this.input.innerText = startLocation;
-        this.input.oninput = (evt) => this.updateField(evt);
-        this.input.onkeydown = (evt) => this.onkeyinput(evt);
-        this.label = this.container.getElementsByTagName('h2')[0];
+      //Get auto copmlete suggestions for this search field
+      this.matches = await fetch(
+        `https://autosuggest.search.hereapi.com/v1/autosuggest` +
+          `?at=${this.active.lat},${this.active.lng}` +
+          `&limit=10` +
+          `&apikey=${apiKey}` +
+          `&resultType=areas` +
+          `&q=${value}`
+      ).then((res) => res.json()).catch(err => console.warn(`ERROR(${err.code}): ${err.message}`));
+
+      const match = this.matches.items[0];
+      if (match === undefined) {// No matches
+ 
+        this.suggestions.innerText = "";
+      } else {// Matches
+
+        this.label = match.title;
+        this.active = { lat: match.position.lat, lng: match.position.lng };
+        this.suggestions.innerText = value + this.label.substring(value.length, this.label.length);
+      }
     }
+  }
 
-    async updateField(evt) {
-        const value = evt.target.innerText;
+  //Handles the user hiting enter in the coresponding search box
+  onkeyinput(evt) {
+    const code = evt.keyCode;
 
-        if (evt.data === null || value.length === 0 || value === "") {
-            return;
-        }
+    if (code === 13 || code === 9) {
+      evt.preventDefault();
 
-        // console.log(this.endPoint);
+      this.input.innerText = this.label;
+      this.suggestions.innerText = "";
 
-        this.matches = await fetch(`https://autosuggest.search.hereapi.com/v1/autosuggest` +
-            `?at=${this.endPoint.lat},${this.endPoint.lng}` +
-            `&limit=10` +
-            `&apikey=${apiKey}` +
-            `&resultType=areas` +
-            `&q=${value}`
-        ).then(res => res.json());
-
-        const match = this.matches.items[0];
-
-        // console.log(match.position);
-        if (match === undefined) {// No matches
-            this.suggestions.innerText = '';
-        } else {// Matches
-
-            console.log(match.position);
-            this.label = match.title;
-
-            // + ', ' + match.countryCode;
-            this.endPoint = {lat: match.position.lat, lng: match.position.lng};
-
-            this.suggestions.innerText = value + this.label.substring(value.length, this.label.length);
-
-        }
+      updateRoute();
     }
-
-    onkeyinput(evt) {
-        const code = evt.keyCode;
-        if (code === 13 || code === 9) {
-            this.input.innerText = this.label;
-            this.suggestions.innerText = '';
-            evt.preventDefault();
-
-            
-            console.log("The endPoint:" + this.endPoint.lat + "," + this.endPoint.lng);
-            // console.log(this.active);
-            // this.selectMatch(this.endPoint.lat, this.endPoint.lat);
-            updateRoute();
-        }
-    }
-
-    // async selectMatch(latitude, longitude) {
-    //     // const { Latitude: lat, Longitude: lng } = await requestGeocode(this.active);
-    //     center.lat = latitude;
-    //     center.lng = longitude;
-
-   
-
-        // searchAndAutoComplete(lat, lng)
-        // console.log(center);
-        // marker.setGeometry(center);
-        // calculateIsoline();
-    }
-
-    // searchAndAutoComplete(latitude, longitude) {
-
-    //     fetch(`https://revgeocode.search.hereapi.com/v1/revgeocode?apiKey=${apiKey}&at=${latitude},${longitude}&lang=en-US`).then(res => {
-
-    //         res.json().then(data => {
-    //             // field.innerHTML = data.items[0].title;
-
-    //             map.setCenter({
-    //                 lat: latitude,
-    //                 lng: longitude
-    //             });
-
-    //             map.setZoom(13);
-    //         })
-    //     }).catch(err => console.error(err));
-    // }
-// }
-
-// const requestGeocode = (locationid) => {
-//     return new Promise((resolve, reject) => {
-//         geocoder.geocode(
-//             { locationid },
-//             res => {
-
-//                 console.log(res);
-//                 const coordinates = res.Response.View[0].Result[0].Location.DisplayPosition;
-//                 resolve(coordinates);
-//             },
-//             err => reject(err)
-//         )
-//     })
-// }
-
+  }
+}
 
 export default Search;
