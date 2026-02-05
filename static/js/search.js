@@ -1,11 +1,9 @@
 // static/js/search.js
-import { apiKey } from './helpers.js'; // Import only from helpers
-
-import { apiKey } from './helpers.js';
+import { apiKey } from './helpers.js'; // REMOVE index.js from here
 
 class Search {
     constructor(placeholder, elementId, setCoordCallback) {
-        this.placeholder = placeholder; // Store the placeholder
+        this.placeholder = placeholder;
         this.callback = setCoordCallback;
         this.container = document.getElementById(elementId);
         this.input = this.container.querySelector('.city-field');
@@ -13,7 +11,7 @@ class Search {
         
         this.input.innerText = placeholder;
 
-        // NEW: Clear text on click/focus
+        // Clear text when user clicks into the box
         this.input.onfocus = () => {
             if (this.input.innerText === this.placeholder) {
                 this.input.innerText = "";
@@ -21,7 +19,7 @@ class Search {
             }
         };
 
-        // NEW: Restore placeholder if left empty
+        // Restore "From?" if they click away without typing
         this.input.onblur = () => {
             if (this.input.innerText.trim() === "") {
                 this.input.innerText = this.placeholder;
@@ -35,24 +33,14 @@ class Search {
         const val = e.target.innerText;
         if (val.length < 3) return;
 
-        // Using standard HERE Autosuggest v7
-        const url = `https://autosuggest.search.hereapi.com/v1/autosuggest?q=${encodeURIComponent(val)}&at=${this.active.lat},${this.active.lng}&apikey=${apiKey}`;
+        const url = `https://autosuggest.search.hereapi.com/v1/autosuggest?q=${encodeURIComponent(val)}&at=37.7,-122.4&apikey=${apiKey}`;
         const resp = await fetch(url);
         const data = await resp.json();
         const match = data.items[0];
 
         if (match && match.position) {
-            this.callback(match.position.lat, match.position.lng); 
+            this.callback(match.position.lat, match.position.lng);
             this.suggestions.innerText = val + match.title.substring(val.length);
-        }
-    }
-
-    onKeydown(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            this.input.innerText = this.suggestions.innerText;
-            this.suggestions.innerText = "";
-            if (this.onSelect) this.onSelect(); // Trigger the route update in index.js
         }
     }
 }

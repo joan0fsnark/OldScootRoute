@@ -10,60 +10,39 @@
   <script type="text/javascript" src="https://js.api.here.com/v3/3.1/mapsjs-ui.js"></script>
   <script type="text/javascript" src="https://js.api.here.com/v3/3.1/mapsjs-mapevents.js"></script>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
   <link rel="stylesheet" href="/static/css/index.css">
-  <link rel="stylesheet" href="/static/css/sidebar.css">
   <link rel="stylesheet" href="/static/css/search.css">
-  
-  <style>
-    /* Essential: Ensure the map container has height */
-    #map {
-      width: 100%;
-      height: 100vh;
-      background: grey;
-    }
-    #right-panel {
-      background: rgba(43, 62, 80, 0.9);
-      padding: 20px;
-      color: white;
-    }
-  </style>
 </head>
-
 <body>
+
   <div id="map"></div> 
 
   <div id="right-panel">
-    <h1 class="text-center mb-4">🛵 ScootRoute</h1>
+    <h1 style="text-align: center; margin-bottom: 20px;">🛵 ScootRoute</h1>
     
     <div id="origin" class="search-container">
-      <div class="city-label">From:</div>
-      <div class="outer-city-field-container">
-        <div class="inner-city-field-container">
-          <div class="city-field" contenteditable="true">San Francisco</div>
-          <div class="city-field-suggestion"></div>
-        </div>
+      <div style="font-size: 12px; color: #ccc;">From:</div>
+      <div class="inner-city-field-container">
+        <div class="city-field" contenteditable="true">From?</div>
+        <div class="city-field-suggestion"></div>
       </div>
     </div>
 
-    <div id="destination" class="search-container">
-      <div class="city-label">To:</div>
-      <div class="outer-city-field-container">
-        <div class="inner-city-field-container">
-          <div class="city-field" contenteditable="true">Los Angeles</div>
-          <div class="city-field-suggestion"></div>
-        </div>
+    <div id="destination" class="search-container" style="margin-top: 15px;">
+      <div style="font-size: 12px; color: #ccc;">To:</div>
+      <div class="inner-city-field-container">
+        <div class="city-field" contenteditable="true">To?</div>
+        <div class="city-field-suggestion"></div>
       </div>
     </div>
 
-    <div class="mt-4 d-grid">
-      <button id="scoot" class="btn btn-success btn-lg">🚦 Get Route</button>
-    </div>
-    <div id="directions" class="mt-4"></div>
+    <button id="scoot" style="width: 100%; margin-top: 20px; padding: 10px; background: #28a745; border: none; color: white; border-radius: 5px; cursor: pointer;">
+      🚦 Get Route
+    </button>
+
+    <div id="directions" style="margin-top: 20px;"></div>
   </div>
 
   <script type="module" src="/static/js/index.js?v={{ range(1, 1000) | random }}"></script>
 </body>
-
 </html>

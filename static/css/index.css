@@ -1,8 +1,9 @@
-/* Ensure the parent body doesn't scroll */
+/* Ensure the screen doesn't have extra scrollbars */
 body, html {
   margin: 0;
   padding: 0;
   height: 100%;
+  width: 100%;
   overflow: hidden;
 }
 
@@ -11,8 +12,9 @@ body, html {
   top: 0;
   left: 0;
   width: 100%;
-  height: 100%; /* Map fills the entire background */
-  z-index: 1;
+  height: 100vh;
+  z-index: 1; /* Map stays in the background */
+  background: grey;
 }
 
 #right-panel {
@@ -20,10 +22,11 @@ body, html {
   top: 0;
   right: 0;
   width: 400px;
-  height: 100%;
-  z-index: 1000; /* Stays on top of the map */
-  background: #4E5D6C; /* This is your 'tan/grey' color */
+  height: 100vh;
+  background: rgba(43, 62, 80, 0.9); /* Your preferred dark/tan color */
+  z-index: 1000; /* Sidebar stays ABOVE the map */
   padding: 20px;
-  box-shadow: -2px 0 5px rgba(0,0,0,0.3);
+  color: white;
   overflow-y: auto;
+  box-shadow: -2px 0 10px rgba(0,0,0,0.5);
 }
