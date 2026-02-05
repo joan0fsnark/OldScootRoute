@@ -1,5 +1,5 @@
 // static/js/search.js
-import { apiKey } from './helpers.js'; // REMOVE index.js from here
+import { apiKey } from './helpers.js';
 
 class Search {
     constructor(placeholder, elementId, setCoordCallback) {
@@ -9,9 +9,11 @@ class Search {
         this.input = this.container.querySelector('.city-field');
         this.suggestions = this.container.querySelector('.city-field-suggestion');
         
+        // FIX: Define a default location for search bias
+        this.active = { lat: 37.77, lng: -122.41 };
+        
         this.input.innerText = placeholder;
 
-        // Clear text when user clicks into the box
         this.input.onfocus = () => {
             if (this.input.innerText === this.placeholder) {
                 this.input.innerText = "";
@@ -19,7 +21,6 @@ class Search {
             }
         };
 
-        // Restore "From?" if they click away without typing
         this.input.onblur = () => {
             if (this.input.innerText.trim() === "") {
                 this.input.innerText = this.placeholder;
@@ -33,13 +34,14 @@ class Search {
         const val = e.target.innerText;
         if (val.length < 3) return;
 
-        const url = `https://autosuggest.search.hereapi.com/v1/autosuggest?q=${encodeURIComponent(val)}&at=37.7,-122.4&apikey=${apiKey}`;
+        // Use this.active to prevent "undefined" errors
+        const url = `https://autosuggest.search.hereapi.com/v1/autosuggest?q=${encodeURIComponent(val)}&at=${this.active.lat},${this.active.lng}&apikey=${apiKey}`;
         const resp = await fetch(url);
         const data = await resp.json();
         const match = data.items[0];
 
         if (match && match.position) {
-            this.callback(match.position.lat, match.position.lng);
+            this.callback(match.position.lat, match.position.lng); 
             this.suggestions.innerText = val + match.title.substring(val.length);
         }
     }

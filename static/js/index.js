@@ -16,7 +16,7 @@ var map = new H.Map(document.getElementById('map'), defaultLayers.vector.normal.
 
 // Ensure the map is interactive and responsive
 window.addEventListener('resize', () => map.getViewPort().resize());
-const behavior = new H.mapevents.Behavior(new H.mapevents.MapEvents(map));
+new H.mapevents.Behavior(new H.mapevents.MapEvents(map));
 var ui = H.ui.UI.createDefault(map, defaultLayers);
 
 // Global state for origin and destination
@@ -24,13 +24,13 @@ var origin = { lat: 37.7749, lng: -122.4194 };
 var destination = { lat: 37.7889, lng: -122.4116 };
 
 /**
- * Setters used by Search.js callbacks to update coordinates
+ * Setters used by search.js to update coordinates
  */
 export function setOrigin(lat, lng) { origin = { lat, lng }; }
 export function setDestination(lat, lng) { destination = { lat, lng }; }
 
 /**
- * Updates the summary panel with total distance and time.
+ * Updates the summary panel with distance and time
  */
 function addSummaryToPanel(route) {
   let duration = 0;
@@ -55,30 +55,31 @@ function addSummaryToPanel(route) {
 }
 
 /**
- * Clears the map and calculates a new route based on origin/destination.
+ * Clears the map and calculates a new route
  */
 export function updateRoute() {
+  console.log("Calculating route...");
   const params = {
     'routingMode': 'fast',
     'transportMode': 'scooter', // Support for motorcycles in v8
     'origin': `${origin.lat},${origin.lng}`,
     'destination': `${destination.lat},${destination.lng}`,
     'return': 'polyline,turnByTurnActions,actions,instructions,travelSummary',
-    'scooter[allowHighway]': 'true' // Vital for motorcycle-style routing
+    'scooter[allowHighway]': 'true' 
   };
 
   router.calculateRoute(params, (result) => {
-      // Clear old route lines and instructions
+      // Clear previous lines and instructions
       map.removeObjects(map.getObjects());
       const directionsContainer = document.getElementById('directions');
       directionsContainer.innerHTML = ""; 
 
       const route = result.routes[0];
       
-      // Add text summary
+      // Add summary info
       addSummaryToPanel(route);
 
-      // Draw route on map and add turn-by-turn text
+      // Process each section for lines and turn-by-turn text
       route.sections.forEach((section) => {
           let linestring = H.geo.LineString.fromFlexiblePolyline(section.polyline);
           let polyline = new H.map.Polyline(linestring, {
@@ -96,7 +97,7 @@ export function updateRoute() {
               directionsContainer.appendChild(step);
           });
 
-          // Adjust map view to fit the route
+          // Zoom map to fit the new route
           map.getViewModel().setLookAtData({bounds: polyline.getBoundingBox()});
       });
   }, (error) => {
@@ -105,14 +106,12 @@ export function updateRoute() {
 }
 
 /**
- * Initialize searches and button listeners once the page loads.
+ * Initialize once the page loads
  */
 document.addEventListener('DOMContentLoaded', () => {
-  // Initialize search logic for From and To fields
   new Search("From?", 'origin', setOrigin);
   new Search("To?", 'destination', setDestination);
   
-  // Bind the "Get Route" button
   const scootBtn = document.getElementById('scoot');
   if (scootBtn) {
     scootBtn.onclick = updateRoute;
