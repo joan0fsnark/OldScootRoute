@@ -1,117 +1,59 @@
-import { $, apiKey } from './helpers.js';
-import { geocoder, updateRoute } from './index.js';
+// static/js/search.js
+import { apiKey } from './helpers.js'; // Import only from helpers
+
+import { apiKey } from './helpers.js';
 
 class Search {
+    constructor(placeholder, elementId, setCoordCallback) {
+        this.placeholder = placeholder; // Store the placeholder
+        this.callback = setCoordCallback;
+        this.container = document.getElementById(elementId);
+        this.input = this.container.querySelector('.city-field');
+        this.suggestions = this.container.querySelector('.city-field-suggestion');
+        
+        this.input.innerText = placeholder;
 
-    constructor(startLocation, rootElementId, endPoint) {
+        // NEW: Clear text on click/focus
+        this.input.onfocus = () => {
+            if (this.input.innerText === this.placeholder) {
+                this.input.innerText = "";
+                this.suggestions.innerText = "";
+            }
+        };
 
-        this.endPoint = endPoint;
-        this.active = 0;
-        this.matches = [];
-        this.container = document.getElementById(rootElementId);
-        this.input = this.container.getElementsByClassName('city-field')[0];
-        this.suggestions = this.container.getElementsByClassName('city-field-suggestion')[0];
-        this.input.innerText = startLocation;
-        this.input.oninput = (evt) => this.updateField(evt);
-        this.input.onkeydown = (evt) => this.onkeyinput(evt);
-        this.label = this.container.getElementsByTagName('h2')[0];
+        // NEW: Restore placeholder if left empty
+        this.input.onblur = () => {
+            if (this.input.innerText.trim() === "") {
+                this.input.innerText = this.placeholder;
+            }
+        };
+
+        this.input.oninput = (e) => this.handleInput(e);
     }
 
-    async updateField(evt) {
-        const value = evt.target.innerText;
+    async handleInput(e) {
+        const val = e.target.innerText;
+        if (val.length < 3) return;
 
-        if (evt.data === null || value.length === 0 || value === "") {
-            return;
-        }
+        // Using standard HERE Autosuggest v7
+        const url = `https://autosuggest.search.hereapi.com/v1/autosuggest?q=${encodeURIComponent(val)}&at=${this.active.lat},${this.active.lng}&apikey=${apiKey}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        const match = data.items[0];
 
-        // console.log(this.endPoint);
-
-        this.matches = await fetch(`https://autosuggest.search.hereapi.com/v1/autosuggest` +
-            `?at=${this.endPoint.lat},${this.endPoint.lng}` +
-            `&limit=10` +
-            `&apikey=${apiKey}` +
-            `&resultType=areas` +
-            `&q=${value}`
-        ).then(res => res.json());
-
-        const match = this.matches.items[0];
-
-        // console.log(match.position);
-        if (match === undefined) {// No matches
-            this.suggestions.innerText = '';
-        } else {// Matches
-
-            console.log(match.position);
-            this.label = match.title;
-
-            // + ', ' + match.countryCode;
-            this.endPoint = {lat: match.position.lat, lng: match.position.lng};
-
-            this.suggestions.innerText = value + this.label.substring(value.length, this.label.length);
-
+        if (match && match.position) {
+            this.callback(match.position.lat, match.position.lng); 
+            this.suggestions.innerText = val + match.title.substring(val.length);
         }
     }
 
-    onkeyinput(evt) {
-        const code = evt.keyCode;
-        if (code === 13 || code === 9) {
-            this.input.innerText = this.label;
-            this.suggestions.innerText = '';
-            evt.preventDefault();
-
-            
-            console.log("The endPoint:" + this.endPoint.lat + "," + this.endPoint.lng);
-            // console.log(this.active);
-            // this.selectMatch(this.endPoint.lat, this.endPoint.lat);
-            updateRoute();
+    onKeydown(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            this.input.innerText = this.suggestions.innerText;
+            this.suggestions.innerText = "";
+            if (this.onSelect) this.onSelect(); // Trigger the route update in index.js
         }
     }
-
-    // async selectMatch(latitude, longitude) {
-    //     // const { Latitude: lat, Longitude: lng } = await requestGeocode(this.active);
-    //     center.lat = latitude;
-    //     center.lng = longitude;
-
-   
-
-        // searchAndAutoComplete(lat, lng)
-        // console.log(center);
-        // marker.setGeometry(center);
-        // calculateIsoline();
-    }
-
-    // searchAndAutoComplete(latitude, longitude) {
-
-    //     fetch(`https://revgeocode.search.hereapi.com/v1/revgeocode?apiKey=${apiKey}&at=${latitude},${longitude}&lang=en-US`).then(res => {
-
-    //         res.json().then(data => {
-    //             // field.innerHTML = data.items[0].title;
-
-    //             map.setCenter({
-    //                 lat: latitude,
-    //                 lng: longitude
-    //             });
-
-    //             map.setZoom(13);
-    //         })
-    //     }).catch(err => console.error(err));
-    // }
-// }
-
-// const requestGeocode = (locationid) => {
-//     return new Promise((resolve, reject) => {
-//         geocoder.geocode(
-//             { locationid },
-//             res => {
-
-//                 console.log(res);
-//                 const coordinates = res.Response.View[0].Result[0].Location.DisplayPosition;
-//                 resolve(coordinates);
-//             },
-//             err => reject(err)
-//         )
-//     })
-// }
-
-
+}
 export default Search;
