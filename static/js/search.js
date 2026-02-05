@@ -1,66 +1,59 @@
-import { apiKey, updateRoute } from "./index.js";
+// static/js/search.js
+import { apiKey } from './helpers.js'; // Import only from helpers
 
-/**
- * This code is heavily modeled on the tutorial from 
- * https://developer.here.com/tutorials/javascript-api/#enable-geocoding-and-autocomplete
- */
+import { apiKey } from './helpers.js';
 
 class Search {
-  constructor(startLocation, rootElementId, active) {
-    this.active = active; // The current active focus of this end of search
-    this.matches = [];
-    this.container = document.getElementById(rootElementId);
-    this.input = this.container.getElementsByClassName("city-field")[0];
-    this.suggestions = this.container.getElementsByClassName("city-field-suggestion")[0];
-    this.input.innerText = startLocation;
-    this.input.oninput = (evt) => this.updateField(evt);
-    this.input.onkeydown = (evt) => this.onkeyinput(evt);
-    this.label = this.container.getElementsByTagName("h2")[0];
-  }
+    constructor(placeholder, elementId, setCoordCallback) {
+        this.placeholder = placeholder; // Store the placeholder
+        this.callback = setCoordCallback;
+        this.container = document.getElementById(elementId);
+        this.input = this.container.querySelector('.city-field');
+        this.suggestions = this.container.querySelector('.city-field-suggestion');
+        
+        this.input.innerText = placeholder;
 
-  //Handles events triggered by changes in the input field
-  async updateField(evt) {
-    if (evt.data !== null) {
-      evt.preventDefault();
-    
-      const value = evt.target.innerText;
+        // NEW: Clear text on click/focus
+        this.input.onfocus = () => {
+            if (this.input.innerText === this.placeholder) {
+                this.input.innerText = "";
+                this.suggestions.innerText = "";
+            }
+        };
 
-      //Get auto copmlete suggestions for this search field
-      this.matches = await fetch(
-        `https://autosuggest.search.hereapi.com/v1/autosuggest` +
-          `?at=${this.active.lat},${this.active.lng}` +
-          `&limit=10` +
-          `&apikey=${apiKey}` +
-          `&resultType=areas` +
-          `&q=${value}`
-      ).then((res) => res.json()).catch(err => console.warn(`ERROR(${err.code}): ${err.message}`));
+        // NEW: Restore placeholder if left empty
+        this.input.onblur = () => {
+            if (this.input.innerText.trim() === "") {
+                this.input.innerText = this.placeholder;
+            }
+        };
 
-      const match = this.matches.items[0];
-      if (match === undefined) {// No matches
- 
-        this.suggestions.innerText = "";
-      } else {// Matches
-
-        this.label = match.title;
-        this.active = { lat: match.position.lat, lng: match.position.lng };
-        this.suggestions.innerText = value + this.label.substring(value.length, this.label.length);
-      }
+        this.input.oninput = (e) => this.handleInput(e);
     }
-  }
 
-  //Handles the user hiting enter in the coresponding search box
-  onkeyinput(evt) {
-    const code = evt.keyCode;
+    async handleInput(e) {
+        const val = e.target.innerText;
+        if (val.length < 3) return;
 
-    if (code === 13 || code === 9) {
-      evt.preventDefault();
+        // Using standard HERE Autosuggest v7
+        const url = `https://autosuggest.search.hereapi.com/v1/autosuggest?q=${encodeURIComponent(val)}&at=${this.active.lat},${this.active.lng}&apikey=${apiKey}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        const match = data.items[0];
 
-      this.input.innerText = this.label;
-      this.suggestions.innerText = "";
-
-      updateRoute();
+        if (match && match.position) {
+            this.callback(match.position.lat, match.position.lng); 
+            this.suggestions.innerText = val + match.title.substring(val.length);
+        }
     }
-  }
+
+    onKeydown(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            this.input.innerText = this.suggestions.innerText;
+            this.suggestions.innerText = "";
+            if (this.onSelect) this.onSelect(); // Trigger the route update in index.js
+        }
+    }
 }
-
 export default Search;

@@ -1,42 +1,28 @@
-from flask import Flask, request, render_template
-from flask import session, flash, make_response, redirect
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 import os
+from dotenv import load_dotenv
 
-app = Flask(__name__)
+load_dotenv()
 
-# Flask uses a secret key to encrypt cookies used to connect
-# the browser to the session--so if you want to use sessions,
-# you have to have a secret key. If the public learns this
-# value, they can forge session information--so for sites with
-# security concerns, make sure this isn't checked into a
-# public place like GitHub
+app = FastAPI()
 
-### NOT WORKING | raise KeyError(key) from None, KeyError: 'SECRETKEY' ###
-## os.system("source secrets.sh")
-## app.secret_key = os.environ['SECRETKEY']
+# Mount static files so the browser can find /static/js/helpers.js
+app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="templates")
 
+@app.get("/", response_class=HTMLResponse)
+async def index(request: Request):
+    # This renders templates/index.html
+    return templates.TemplateResponse("index.html", {"request": request})
 
-@app.route('/')
-def index():
-    """ Homepage."""
+# Catch-all for the /search requests to prevent 404s
+@app.get("/search")
+async def search_handler(request: Request):
+    return templates.TemplateResponse("index.html", {"request": request})
 
-    return render_template('index.html')
-
-@app.route('/about')
-def about():
-    """ Homepage."""
-
-    return render_template('about.html')
-
-# @app.route('/form')
-# def user_search():
-#     """ Get user search values """
-    
-#     start = request.args.get('Start')
-#     end = request.args.get('Destination')
-
-
-
-
-if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0')
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("server:app", host="127.0.0.1", port=8000, reload=True)
