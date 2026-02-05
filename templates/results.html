@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Your Route - ScootRoute</title>
+  <link rel="stylesheet" href="/static/index.css">
+  <link rel="stylesheet" href="/static/sidebar.css">
+  <link rel="stylesheet" href="/static/search.css">
+  <style>
+    .route-container {
+      max-width: 800px;
+      margin: 3rem auto;
+      padding: 1rem 2rem;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    }
+    .route-container h2 {
+      margin-bottom: 0.5rem;
+    }
+    .route-container ul {
+      padding-left: 1.25rem;
+    }
+    .route-container li {
+      margin: 0.5rem 0;
+    }
+  </style>
+
+  <!-- Leaflet CSS -->
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-sA+e2EDfB1UcGQ5Adf6iQK0GoTsgfTAJFq3di3StjvE="
+  crossorigin=""
+/>
+
+</head>
+<body>
+  <div class="route-container">
+    <h2>🚦 Your Route</h2>
+    <p><strong>From:</strong> {{ Start }}</p>
+    <p><strong>To:</strong> {{ Destination }}</p>
+
+    {% if distance and duration %}
+      <p><strong>Distance:</strong> {{ distance }} km</p>
+      <p><strong>Estimated Time:</strong> {{ duration }} minutes</p>
+    {% endif %}
+
+    {% if directions %}
+      <ul>
+        {% for step in directions %}
+          <li>{{ step }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No directions found.</p>
+    {% endif %}
+  </div>
+<!-- Leaflet JS -->
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-XQoYMqMTK8LvdxXYG3nZ448hOEQiglfqkJs1NOQV44c="
+  crossorigin=""
+></script>
+
+<div id="map" style="height: 500px; margin-top: 2rem;"></div>
+
+<script>
+  // Placeholder for now: we'll inject real route later!
+  const map = L.map('map').setView([38.5816, -121.4944], 13); // center on Sacramento
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+</script>
+
+</body>
+</html>
